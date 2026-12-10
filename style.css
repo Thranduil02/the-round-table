@@ -8,8 +8,10 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
+html{background:var(--oak)}
 body{
-  display:grid;grid-template-columns:min(420px,42vw) 1fr;height:100dvh;
+  display:grid;grid-template-columns:min(420px,42vw) 1fr;height:100dvh;box-sizing:border-box;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   font-family:var(--body);font-size:15px;color:var(--cream);background:var(--oak);
 }
 button,input,textarea{font:inherit;color:inherit}
