@@ -199,3 +199,11 @@ textarea.slate::placeholder{color:rgba(236,232,220,.5)}
 .door.about p{font-style:normal}
 .door.about .close{position:absolute;top:6px;right:6px;width:34px;height:34px;font-size:1.3rem}
 .door.about h2{font-size:1.25rem;padding:0 28px}
+
+/* ---------- phones: map stays hidden until asked for ---------- */
+.maptoggle{display:none}
+@media (max-width:760px){
+  body.map-hidden{grid-template-rows:1fr}
+  body.map-hidden #map{position:fixed;left:-200vw;top:0;width:100vw;height:42dvh;visibility:hidden}
+  .maptoggle{display:block;margin:10px;padding:6px 12px;border:2px solid var(--brass);border-radius:4px;background:var(--cream);color:var(--oak);font:400 .85rem var(--display);letter-spacing:.06em;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+}

@@ -138,6 +138,13 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
 }).addTo(map);
 candLayer.addTo(map);
+
+/* On phones the map stays tucked away until you ask for it */
+function showMap() { if (document.body.classList.contains("map-hidden")) { document.body.classList.remove("map-hidden"); setTimeout(() => map.invalidateSize(), 60); } }
+function hideMap() { document.body.classList.add("map-hidden"); }
+const hideCtl = L.control({ position: "topright" });
+hideCtl.onAdd = () => { const b = h("button", { class: "maptoggle", type: "button", text: "Hide map ✕", onclick: hideMap }); L.DomEvent.disableClickPropagation(b); return b; };
+hideCtl.addTo(map);
 map.on("click", () => { if (view === "detail" && !dirty.size) go(prevView); });
 
 const pinHtml = (cls) =>
@@ -211,6 +218,7 @@ async function searchPubs(q) {
 }
 
 async function pubsInView() {
+  showMap();
   if (map.getZoom() < 13) { toast("Zoom in a little further first"); return; }
   const b = map.getBounds();
   const btn = $("#inView"); btn.textContent = "Looking…";
@@ -393,6 +401,7 @@ function showYou() {
 }
 
 async function nearMe(radius) {
+  showMap();
   if (!("geolocation" in navigator)) return toast("This device can't share its location");
   const btn = $("#nearMe"); btn.disabled = true; btn.textContent = "Finding you…";
   try {
