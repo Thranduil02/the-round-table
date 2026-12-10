@@ -473,7 +473,20 @@ function fitAll() { if (pubs.length) map.fitBounds(L.latLngBounds(pubs.map((p) =
 
 {
   const d = new Date(BUILD_DATE + "T12:00:00");
-  $("#ver").textContent = `v${APP_VERSION} · ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+  const verEl = $("#ver"), label = `v${APP_VERSION} · ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+  verEl.textContent = label; verEl.setAttribute("role", "button"); verEl.tabIndex = 0;
+  let diag = false;
+  const toggle = () => {
+    diag = !diag;
+    if (!diag) { verEl.textContent = label; return; }
+    const p = document.createElement("div");
+    p.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0";
+    document.body.append(p); const cs = getComputedStyle(p), top = cs.paddingTop, bot = cs.paddingBottom; p.remove();
+    const app = matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "app" : "browser";
+    verEl.textContent = `${label} · top ${top} · bottom ${bot} · ${app} · ${innerWidth}x${innerHeight} · screen ${screen.width}x${screen.height}`;
+  };
+  verEl.addEventListener("click", toggle);
+  verEl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") toggle(); });
 }
 $("#backup").addEventListener("click", backUp);
 $("#restoreFile").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) restore(f); });

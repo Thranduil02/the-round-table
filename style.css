@@ -209,4 +209,4 @@ textarea.slate::placeholder{color:rgba(236,232,220,.5)}
   body.map-hidden #map{position:fixed;left:-200vw;top:0;width:100vw;height:42dvh;visibility:hidden}
   .maptoggle{display:block;margin:10px;padding:6px 12px;border:2px solid var(--brass);border-radius:4px;background:var(--cream);color:var(--oak);font:400 .85rem var(--display);letter-spacing:.06em;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 }
-.ver{flex-basis:100%;text-align:center;font-size:.65rem;letter-spacing:.12em;opacity:.55;margin-top:-2px}
+.ver{flex-basis:100%;text-align:center;font-size:.65rem;letter-spacing:.12em;opacity:.55;margin-top:-2px;cursor:pointer;padding:4px 0}
