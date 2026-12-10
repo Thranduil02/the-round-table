@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Round Table</title>
+<meta name="theme-color" content="#12100e">
+<meta name="description" content="A private log of the pubs you've visited, with ratings, notes and photos. Everything stays on your phone.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Round Table">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IM+Fell+English+SC&family=Cinzel:wght@600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<aside id="side">
+  <header class="sign">
+    <div class="sign-inner">
+      <svg class="rose l" viewBox="-20 -20 40 40" aria-hidden="true"><g fill="#9b1c24" stroke="#1a0d08" stroke-width=".8"><circle cx="0" cy="-11" r="7.5"/><circle cx="10.46" cy="-3.4" r="7.5"/><circle cx="6.47" cy="8.9" r="7.5"/><circle cx="-6.47" cy="8.9" r="7.5"/><circle cx="-10.46" cy="-3.4" r="7.5"/></g><g fill="#f3ead2" stroke="#1a0d08" stroke-width=".7"><circle cx="3.82" cy="-5.26" r="5"/><circle cx="6.18" cy="2" r="5"/><circle cx="0" cy="6.5" r="5"/><circle cx="-6.18" cy="2" r="5"/><circle cx="-3.82" cy="-5.26" r="5"/></g><circle r="3" fill="#d8b45a" stroke="#1a0d08" stroke-width=".6"/></svg><svg class="rose r" viewBox="-20 -20 40 40" aria-hidden="true"><g fill="#9b1c24" stroke="#1a0d08" stroke-width=".8"><circle cx="0" cy="-11" r="7.5"/><circle cx="10.46" cy="-3.4" r="7.5"/><circle cx="6.47" cy="8.9" r="7.5"/><circle cx="-6.47" cy="8.9" r="7.5"/><circle cx="-10.46" cy="-3.4" r="7.5"/></g><g fill="#f3ead2" stroke="#1a0d08" stroke-width=".7"><circle cx="3.82" cy="-5.26" r="5"/><circle cx="6.18" cy="2" r="5"/><circle cx="0" cy="6.5" r="5"/><circle cx="-6.18" cy="2" r="5"/><circle cx="-3.82" cy="-5.26" r="5"/></g><circle r="3" fill="#d8b45a" stroke="#1a0d08" stroke-width=".6"/></svg>
+      <h1><span class="the">The</span><span class="main">Round Table</span></h1>
+      <p class="tag">A record of our rounds</p>
+      <p class="est">· Est. 2026 ·</p>
+    </div>
+  </header>
+
+  <div class="bar">
+    <form id="searchForm" autocomplete="off">
+      <input id="q" type="search" placeholder="Search for a pub…" aria-label="Search for a pub" enterkeyhint="search">
+      <button type="submit" class="brass" aria-label="Search">Search</button>
+    </form>
+    <div class="bar-row">
+      <span><button id="nearMe" class="link" type="button">📍 Near me</button> · <button id="inView" class="link" type="button">Show pubs on the map</button></span>
+    </div>
+  </div>
+
+  <main id="content"></main>
+
+  <nav class="tools" aria-label="Your data">
+    <button id="backup" class="link" type="button">Back up</button>
+    <label class="link">Restore<input id="restoreFile" type="file" accept="application/json,.json" hidden></label>
+    <button id="aboutBtn" class="link" type="button">About</button>
+  </nav>
+</aside>
+
+<div id="map" role="application" aria-label="Map of pubs"></div>
+
+<div id="about" class="overlay" hidden>
+  <div class="door about" role="dialog" aria-labelledby="abTitle">
+    <h2 id="abTitle">The Round Table</h2>
+    <p>A private log of the pubs you've visited.</p>
+    <p><b>Your data stays on this phone.</b> Pubs, notes and photos are stored in this browser only. Nothing is sent to us. Clearing your browser data erases them, so use <i>Back up</i> now and then (and <i>Restore</i> to move to a new phone).</p>
+    <p><b>Install it:</b> on iPhone, open in Safari, tap Share, then Add to Home Screen. On Android, open the browser menu and tap Install app.</p>
+    <p>Map tiles and pub search come from OpenStreetMap, so those requests (including the area you're looking at, and your position if you use Near me) go to OpenStreetMap's servers. Map data © OpenStreetMap contributors.</p>
+    <button class="close" aria-label="Close">×</button>
+  </div>
+</div>
+
+<div id="lightbox" class="overlay dark" hidden><img alt=""><button class="close" aria-label="Close">×</button></div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
