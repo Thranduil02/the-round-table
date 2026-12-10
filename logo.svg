@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-6 -9 212 246" width="424" height="492">
+<defs>
+  <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#d8412f"/><stop offset=".55" stop-color="#b52a1f"/><stop offset="1" stop-color="#7d1710"/>
+  </linearGradient>
+  <linearGradient id="gWhite" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fbf3da"/><stop offset=".6" stop-color="#e9d9b0"/><stop offset="1" stop-color="#a98a5a"/>
+  </linearGradient>
+  <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f4d36c"/><stop offset="1" stop-color="#c98f1d"/>
+  </linearGradient>
+  <linearGradient id="gGreen" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0" stop-color="#2f6330"/><stop offset="1" stop-color="#5e9a45"/>
+  </linearGradient>
+  <g id="sepal"><path d="M0 -50 C-9 -58 -7 -72 -2 -78 L0 -86 L3 -78 C9 -72 8 -58 0 -50Z" fill="url(#gGreen)" stroke="#1f3d1c" stroke-width="1.6" stroke-linejoin="round"/><path d="M0 -54 L0 -78" stroke="#1f3d1c" stroke-width=".8" opacity=".6"/></g>
+  <g id="rpetal">
+    <ellipse cx="0" cy="-34" rx="31" ry="34" fill="url(#gRed)" stroke="#4d0d0a" stroke-width="2.2"/>
+    <path d="M-23 -38 C-23 -56 -10 -64 0 -64 C10 -64 23 -56 23 -38" fill="none" stroke="#f0c04c" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-12 -30 C-8 -44 8 -44 12 -30" fill="none" stroke="#7d1710" stroke-width="1.4" opacity=".7"/>
+  </g>
+  <g id="wpetal">
+    <ellipse cx="0" cy="-17" rx="15.5" ry="17.5" fill="url(#gWhite)" stroke="#5b4026" stroke-width="1.6"/>
+    <circle cx="0" cy="-24" r="1.7" fill="#b89968"/>
+    <path d="M-8 -16 C-6 -26 6 -26 8 -16" fill="none" stroke="#8f7348" stroke-width="1" opacity=".7"/>
+  </g>
+  <g id="fleur">
+    <ellipse cx="-6.5" cy="-11" rx="3.3" ry="8.5" transform="rotate(-32 -6.5 -11)" fill="url(#gGold)" stroke="#5a3a08" stroke-width="1.2"/>
+    <ellipse cx="6.5" cy="-11" rx="3.3" ry="8.5" transform="rotate(32 6.5 -11)" fill="url(#gGold)" stroke="#5a3a08" stroke-width="1.2"/>
+    <ellipse cx="0" cy="-13" rx="3.6" ry="11" fill="url(#gGold)" stroke="#5a3a08" stroke-width="1.2"/>
+    <rect x="-7" y="-3.5" width="14" height="4.5" rx="1.2" fill="url(#gGold)" stroke="#5a3a08" stroke-width="1.2"/>
+  </g>
+</defs>
+
+<!-- crown -->
+<g id="crown">
+  <path d="M54 64 C50 30 76 21 100 21 C124 21 150 30 146 64 Z" fill="#c4301e" stroke="#5a1209" stroke-width="2.2"/>
+  <path d="M66 62 C64 40 80 28 100 26" fill="none" stroke="#7d1710" stroke-width="1.2" opacity=".6"/>
+  <path d="M134 62 C136 40 120 28 100 26" fill="none" stroke="#7d1710" stroke-width="1.2" opacity=".6"/>
+  <path d="M58 62 C58 30 84 14 100 13 C116 14 142 30 142 62" fill="none" stroke="#5a3a08" stroke-width="7" stroke-linecap="round"/>
+  <path d="M58 62 C58 30 84 14 100 13 C116 14 142 30 142 62" fill="none" stroke="url(#gGold)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M74 62 C76 36 90 22 100 21 C110 22 124 36 126 62" fill="none" stroke="#5a3a08" stroke-width="6" stroke-linecap="round"/>
+  <path d="M74 62 C76 36 90 22 100 21 C110 22 124 36 126 62" fill="none" stroke="url(#gGold)" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- orb and cross -->
+  <circle cx="100" cy="11" r="5" fill="url(#gGold)" stroke="#5a3a08" stroke-width="1.4"/>
+  <path d="M100 -4 V8 M94.5 1 H105.5" stroke="#5a3a08" stroke-width="5" stroke-linecap="round"/>
+  <path d="M100 -4 V8 M94.5 1 H105.5" stroke="url(#gGold)" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- band -->
+  <rect x="48" y="60" width="104" height="19" rx="5" fill="url(#gGold)" stroke="#5a3a08" stroke-width="2.2"/>
+  <path d="M50 66 H150" stroke="#fbe9a0" stroke-width="1" opacity=".7"/>
+  <g fill="#c4301e" stroke="#5a1209" stroke-width="1"><circle cx="60" cy="70" r="3.2"/><circle cx="80" cy="70" r="3.2"/><circle cx="120" cy="70" r="3.2"/><circle cx="140" cy="70" r="3.2"/></g>
+  <g fill="#fff6d8" stroke="#8a7a50" stroke-width=".8"><circle cx="70" cy="70" r="2.4"/><circle cx="130" cy="70" r="2.4"/><circle cx="90" cy="70" r="2.4"/><circle cx="110" cy="70" r="2.4"/></g>
+  <!-- pearls along the top of the band -->
+  <g fill="#fff6d8" stroke="#8a7a50" stroke-width=".9"><circle cx="54" cy="59" r="3.4"/><circle cx="66" cy="57" r="3.4"/><circle cx="78" cy="56" r="3.4"/><circle cx="122" cy="56" r="3.4"/><circle cx="134" cy="57" r="3.4"/><circle cx="146" cy="59" r="3.4"/></g>
+  <!-- fleur-de-lis and cross pattee -->
+  <use xlink:href="#fleur" x="66" y="62"/><use xlink:href="#fleur" x="134" y="62"/>
+  <path d="M97.5 45 L95 36 L105 36 L102.5 45 L111.5 42.5 L111.5 52.5 L102.5 50 L105 59 L95 59 L97.5 50 L88.5 52.5 L88.5 42.5 Z" fill="url(#gGold)" stroke="#5a3a08" stroke-width="1.3" stroke-linejoin="round"/>
+</g>
+
+<!-- rose -->
+<g id="rose" transform="translate(100 152)">
+  <g id="sepals"><use xlink:href="#sepal" transform="rotate(-54)"/><use xlink:href="#sepal" transform="rotate(18)"/><use xlink:href="#sepal" transform="rotate(90)"/><use xlink:href="#sepal" transform="rotate(162)"/><use xlink:href="#sepal" transform="rotate(234)"/></g>
+  <g id="reds"><use xlink:href="#rpetal" transform="rotate(0)"/><use xlink:href="#rpetal" transform="rotate(72)"/><use xlink:href="#rpetal" transform="rotate(144)"/><use xlink:href="#rpetal" transform="rotate(216)"/><use xlink:href="#rpetal" transform="rotate(288)"/></g>
+  <circle r="24" fill="#6f130d" opacity=".55"/>
+  <g id="whites"><use xlink:href="#wpetal" transform="rotate(36)"/><use xlink:href="#wpetal" transform="rotate(108)"/><use xlink:href="#wpetal" transform="rotate(180)"/><use xlink:href="#wpetal" transform="rotate(252)"/><use xlink:href="#wpetal" transform="rotate(324)"/></g>
+  <circle r="12.5" fill="#e0a21c" stroke="#6d4308" stroke-width="1.6"/>
+  <g fill="#f6cf5a" stroke="#8a5a10" stroke-width=".8">
+    <circle r="2.6"/>
+    <circle cx="6" cy="0" r="2.3"/><circle cx="3" cy="5.2" r="2.3"/><circle cx="-3" cy="5.2" r="2.3"/><circle cx="-6" cy="0" r="2.3"/><circle cx="-3" cy="-5.2" r="2.3"/><circle cx="3" cy="-5.2" r="2.3"/>
+  </g>
+</g>
+
+</svg>

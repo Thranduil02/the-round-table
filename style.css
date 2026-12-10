@@ -35,8 +35,8 @@ button{cursor:pointer}
 .sign h1{margin:0;font-family:'Cinzel','Trajan Pro',Georgia,serif;font-weight:700;color:var(--brass2);text-shadow:0 2px 0 #000,0 0 14px rgba(232,120,42,.35);display:flex;flex-direction:column;align-items:center;line-height:1}
 .sign h1 .the{font-size:.8rem;letter-spacing:.3em;margin-bottom:3px;padding-left:.3em}
 .sign h1 .main{font-size:1.75rem;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
-.rose{position:absolute;top:50%;width:32px;height:32px;margin-top:-16px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
-.rose.l{left:10px}.rose.r{right:10px}
+.rose{position:absolute;top:50%;width:54px;height:63px;margin-top:-32px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.rose.l{left:6px}.rose.r{right:6px}
 .est{margin:3px 0 0;font:600 .7rem 'Cinzel',var(--display);letter-spacing:.3em;color:var(--brass2);opacity:.95}
 .tag{margin:5px 0 0;font:600 .8rem/1.2 'Cinzel','Trajan Pro',Georgia,serif;letter-spacing:.2em;text-transform:uppercase;color:var(--cream);text-shadow:0 1px 0 #000}
 
