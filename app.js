@@ -481,9 +481,10 @@ function fitAll() { if (pubs.length) map.fitBounds(L.latLngBounds(pubs.map((p) =
     if (!diag) { verEl.textContent = label; return; }
     const p = document.createElement("div");
     p.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0";
-    document.body.append(p); const cs = getComputedStyle(p), top = cs.paddingTop, bot = cs.paddingBottom; p.remove();
+    const q = document.createElement("div"); q.style.cssText = "position:fixed;top:0;left:0;width:1px;height:100dvh;visibility:hidden";
+    document.body.append(p, q); const cs = getComputedStyle(p), top = cs.paddingTop, bot = cs.paddingBottom, dvh = q.offsetHeight; p.remove(); q.remove();
     const app = matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "app" : "browser";
-    verEl.textContent = `${label} · top ${top} · bottom ${bot} · ${app} · ${innerWidth}x${innerHeight} · screen ${screen.width}x${screen.height}`;
+    verEl.textContent = `${label} · top ${top} · bottom ${bot} · ${app} · ${innerWidth}x${innerHeight} · dvh ${dvh} · screen ${screen.width}x${screen.height}`;
   };
   verEl.addEventListener("click", toggle);
   verEl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") toggle(); });
