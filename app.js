@@ -471,6 +471,10 @@ async function refresh() {
 }
 function fitAll() { if (pubs.length) map.fitBounds(L.latLngBounds(pubs.map((p) => [p.lat, p.lng])).pad(0.3), { maxZoom: 14 }); }
 
+{
+  const d = new Date(BUILD_DATE + "T12:00:00");
+  $("#ver").textContent = `v${APP_VERSION} · ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+}
 $("#backup").addEventListener("click", backUp);
 $("#restoreFile").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) restore(f); });
 $("#aboutBtn").addEventListener("click", () => { $("#about").hidden = false; $("#about .close").focus(); });

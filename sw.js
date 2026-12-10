@@ -1,6 +1,7 @@
-// Bump VERSION whenever you change the site, so installed copies refresh.
-const VERSION = "round-table-v3";
-const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo.svg"];
+// The cache name follows APP_VERSION in version.js, so bumping that refreshes installed copies.
+importScripts("version.js");
+const VERSION = "round-table-v" + APP_VERSION;
+const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo.svg", "version.js"];
 const CDN = ["cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (e) => {

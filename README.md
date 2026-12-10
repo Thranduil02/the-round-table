@@ -21,8 +21,8 @@ Everything is stored on the user's own phone. There is no server, no accounts an
 - **Back up / Restore** (bottom of the app) save and load a single file containing the log and photos.
   It's also how someone moves to a new phone, or shares a log.
 - Clearing browser data erases a log, so the app nudges people to back up once they have a few pubs.
-- **Updating the site:** change the files, then bump `VERSION` at the top of `sw.js`
-  (for example `round-table-v2`) so installed copies pick up the change.
+- **Updating the site:** change the files, then bump `APP_VERSION` (and `BUILD_DATE`) in `version.js`.
+  The version shows at the bottom of the app, and installed copies refresh when it changes.
 
 ## Map and search
 

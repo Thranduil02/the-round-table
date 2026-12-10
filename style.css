@@ -190,7 +190,7 @@ textarea.slate::placeholder{color:rgba(236,232,220,.5)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- tools bar + about ---------- */
-.tools{display:flex;justify-content:center;gap:22px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));border-top:1px solid rgba(201,162,74,.35);background:rgba(0,0,0,.4);font-size:.8rem}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));border-top:1px solid rgba(201,162,74,.35);background:rgba(0,0,0,.4);font-size:.8rem}
 .tools .link{cursor:pointer}
 #content{padding-bottom:14px}
 .nudge{padding:6px 10px;border:1px dashed var(--brass);border-radius:4px;background:rgba(0,0,0,.25);opacity:1}
@@ -207,3 +207,4 @@ textarea.slate::placeholder{color:rgba(236,232,220,.5)}
   body.map-hidden #map{position:fixed;left:-200vw;top:0;width:100vw;height:42dvh;visibility:hidden}
   .maptoggle{display:block;margin:10px;padding:6px 12px;border:2px solid var(--brass);border-radius:4px;background:var(--cream);color:var(--oak);font:400 .85rem var(--display);letter-spacing:.06em;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 }
+.ver{flex-basis:100%;text-align:center;font-size:.65rem;letter-spacing:.12em;opacity:.55;margin-top:-2px}
