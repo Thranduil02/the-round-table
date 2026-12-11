@@ -194,13 +194,21 @@ const fromOverpass = (el) => ({
   lat: el.lat ?? el.center?.lat, lng: el.lon ?? el.center?.lon, isPub: true,
 });
 
-async function overpass(query) {
-  const r = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", body: "data=" + encodeURIComponent(query) });
-  if (!r.ok) throw new Error("Overpass " + r.status);
-  return (await r.json()).elements.map(fromOverpass).filter((c) => c.lat != null);
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+// Ask every mirror at once; the first good answer wins and the rest are cancelled.
+function overpass(query) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  const body = "data=" + encodeURIComponent(query);
+  const one = (url) => fetch(url, { method: "POST", body, signal: ctl.signal }).then((r) => {
+    if (!r.ok) throw new Error("Overpass " + r.status);
+    return r.json();
+  }).then((j) => { if (!j.elements) throw new Error("bad reply"); return j.elements; });
+  return Promise.any(OVERPASS.map(one)).then((els) => els.map(fromOverpass).filter((c) => c.lat != null))
+    .finally(() => { clearTimeout(timer); ctl.abort(); });
 }
 
-async function searchPubs(q) {
+// onMore(list) is called again if the slower source adds anything.
+async function searchPubs(q, onMore) {
   const b = map.getBounds().pad(0.6);
   const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
   const nom = fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&addressdetails=1&countrycodes=gb&q=${encodeURIComponent(q)}`)
@@ -209,12 +217,18 @@ async function searchPubs(q) {
       ref: `${i.osm_type}/${i.osm_id}`, name: i.name || i.display_name.split(",")[0], address: shortAddr(i.address) || i.display_name,
       lat: +i.lat, lng: +i.lon, isPub: i.category === "amenity" && ["pub", "bar", "biergarten"].includes(i.type),
     }))).catch(() => []);
-  const ov = overpass(`[out:json][timeout:15];nwr["amenity"="pub"]["name"~"${ovQ(q)}",i](${bbox});out center 15;`).catch(() => []);
-  const [a, c] = await Promise.all([nom, ov]);
-  const seen = new Set(), out = [];
-  for (const x of [...c, ...a]) { if (!seen.has(x.ref)) { seen.add(x.ref); out.push(x); } }
-  const pubsFirst = out.filter((x) => x.isPub).concat(out.filter((x) => !x.isPub));
-  return pubsFirst.slice(0, 10);
+  // The in-view name search is only worthwhile (and quick) when the map is zoomed in to a town.
+  const ov = map.getZoom() >= 11
+    ? overpass(`[out:json][timeout:10];nwr["amenity"="pub"]["name"~"${ovQ(q)}",i](${bbox});out center 15;`).catch(() => [])
+    : Promise.resolve([]);
+  const merge = (c, a) => {
+    const seen = new Set(), out = [];
+    for (const x of [...c, ...a]) { if (!seen.has(x.ref)) { seen.add(x.ref); out.push(x); } }
+    return out.filter((x) => x.isPub).concat(out.filter((x) => !x.isPub)).slice(0, 10);
+  };
+  const a = await nom;
+  if (a.length && onMore) { ov.then((c) => { if (c.length) onMore(merge(c, a)); }); return merge([], a); }
+  return merge(await ov, a);
 }
 
 async function pubsInView() {
@@ -454,13 +468,15 @@ function renderNearby() {
 $("#nearMe").addEventListener("click", () => nearMe());
 
 /* ============ search form ============ */
+let searchSeq = 0;
 $("#searchForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const q = $("#q").value.trim(); if (!q) return;
   view = "results"; results = []; selectedId = null; draft = null;
   $("#content").replaceChildren(h("p", { class: "empty" }, h("span", { class: "spin", text: "🍺" }), " Asking around…"));
-  try { results = await searchPubs(q); } catch { toast("Search failed – check your connection"); }
-  render();
+  const mine = ++searchSeq;
+  try { results = await searchPubs(q, (more) => { if (mine === searchSeq && view === "results") { results = more; render(); } }); } catch { toast("Search failed – check your connection"); }
+  if (mine === searchSeq) render();
 });
 $("#inView").addEventListener("click", pubsInView);
 
