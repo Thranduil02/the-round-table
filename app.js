@@ -197,13 +197,14 @@ const fromOverpass = (el) => ({
 const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 // Ask every mirror at once; the first good answer wins and the rest are cancelled.
 function overpass(query) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
   const body = "data=" + encodeURIComponent(query);
   const one = (url) => fetch(url, { method: "POST", body, signal: ctl.signal }).then((r) => {
     if (!r.ok) throw new Error("Overpass " + r.status);
     return r.json();
   }).then((j) => { if (!j.elements) throw new Error("bad reply"); return j.elements; });
-  return Promise.any(OVERPASS.map(one)).then((els) => els.map(fromOverpass).filter((c) => c.lat != null))
+  return Promise.any(OVERPASS.map(one)).then((els) => els.map(fromOverpass).filter((c) => c.lat != null),
+    (agg) => { throw new Error([...new Set((agg.errors || []).map((e) => e.name === "AbortError" ? "timed out" : String(e.message || e).replace("Overpass ", "")))].join(", ") || "no reply"); })
     .finally(() => { clearTimeout(timer); ctl.abort(); });
 }
 
@@ -238,9 +239,10 @@ async function pubsInView() {
   const btn = $("#inView"); btn.textContent = "Looking…";
   try {
     candidates = await overpass(`[out:json][timeout:20];nwr["amenity"="pub"]["name"](${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()});out center 250;`);
-    renderCandidates();
+    renderCandidates(); nearbyErr = null;
+    if (view === "nearby") render();
     toast(candidates.length ? `${candidates.length} pubs found – tap a gold dot` : "No pubs found here");
-  } catch { toast("Couldn't reach the map data just now"); }
+  } catch (e) { toast(`Couldn't reach the map data just now (${e.message})`); }
   btn.textContent = "Show pubs on the map";
 }
 
@@ -430,7 +432,8 @@ async function nearMe(radius) {
     $("#content").replaceChildren(h("p", { class: "empty" }, h("span", { class: "spin", text: "🍺" }), " Sniffing out pubs near you…"));
     try {
       candidates = await overpass(`[out:json][timeout:20];nwr["amenity"="pub"]["name"](around:${nearbyR},${userPos.lat},${userPos.lng});out center 150;`);
-    } catch { toast("Couldn't reach the map data. Showing your own pubs only."); }
+      nearbyErr = null;
+    } catch (e) { nearbyErr = e.message || "no reply"; toast("Couldn't reach the map data. Showing your own pubs only."); }
     renderCandidates(); render();
   } catch (e) {
     toast(e && e.code === 1 ? "Location permission was declined. You can allow it in your browser settings." : "Couldn't get your location");
@@ -439,6 +442,7 @@ async function nearMe(radius) {
   btn.disabled = false; btn.textContent = "📍 Near me";
 }
 
+let nearbyErr = null;
 function renderNearby() {
   const wrap = h("div", {}, h("button", { class: "link back", type: "button", text: "← Back to the bar", onclick: () => go("list") }));
   if (!userPos) { wrap.append(h("p", { class: "empty", text: "Tap “Near me” to find pubs around you." })); return wrap; }
@@ -455,7 +459,10 @@ function renderNearby() {
       h("div", {}, h("b", { text: n("todo") }), h("span", { text: "to visit" })),
       h("div", {}, h("b", { text: n("new") }), h("span", { text: "new to us" }))),
     h("p", { class: "hint", text: `Within ${fmtDist(nearbyR)} of you, nearest first.` }));
-  if (!items.length) wrap.append(h("p", { class: "empty", text: "Not a pub in sight. Try searching wider." }));
+  if (nearbyErr) wrap.append(h("p", { class: "hint", text: `The map data didn't answer (${nearbyErr}).` }),
+    h("button", { class: "link", type: "button", text: "Try again", onclick: () => nearMe(nearbyR) }));
+  if (!items.length && !nearbyErr) wrap.append(h("p", { class: "empty", text: "Not a pub in sight. Try searching wider." }));
+  else if (!items.length) { /* error shown above */ }
   else wrap.append(h("ul", { class: "list" }, ...items.map((i) => h("li", {},
     h("button", { class: "row", type: "button", onclick: i.go },
       h("span", { class: i.kind === "done" ? "dot done" : "dot", text: i.kind === "done" ? "✓" : i.kind === "new" ? "+" : "" }),
