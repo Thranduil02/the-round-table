@@ -26,6 +26,8 @@ Everything is stored on the user's own phone. There is no server, no accounts an
 
 ## Map and search
 
+Pubs appear on the map by themselves as you look around (zoomed in to a town). Visited pubs are red with a gold ring; all others are plain gold.
+
 Tiles come from OpenStreetMap, and pub search uses Nominatim and Overpass. All three have fair-use limits,
 fine for friends and family but not for thousands of users. If it grows, switch to a tile provider with a free
 tier (MapTiler, Stadia Maps) by changing the tile URL near the top of the map section in `app.js`,

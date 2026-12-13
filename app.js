@@ -127,54 +127,54 @@ let tab = "all";          // all | done | todo
 let selectedId = null;
 let draft = null;         // a search result not yet saved
 let results = [];
-let candidates = [];      // "pubs on the map" dots
+let candidates = [];      // unlogged pubs known to the map (grows as you explore)
+const candMap = new Map(); // ref -> pub, so panning accumulates rather than replaces
 const markers = new Map();
 const candLayer = L.layerGroup();
 const dirty = new Set();
 
 /* ============ map ============ */
-const map = L.map("map", { zoomControl: true }).setView([51.51, -0.12], 11);
+const map = L.map("map", { zoomControl: true, preferCanvas: true }).setView([51.51, -0.12], 11);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
 }).addTo(map);
 candLayer.addTo(map);
 
 /* On phones the map stays tucked away until you ask for it */
-function showMap() { if (document.body.classList.contains("map-hidden")) { document.body.classList.remove("map-hidden"); setTimeout(() => map.invalidateSize(), 60); } }
+function showMap() { if (document.body.classList.contains("map-hidden")) { document.body.classList.remove("map-hidden"); setTimeout(() => { map.invalidateSize(); autoLoadSoon(); }, 60); } }
 function hideMap() { document.body.classList.add("map-hidden"); }
 const hideCtl = L.control({ position: "topright" });
 hideCtl.onAdd = () => { const b = h("button", { class: "maptoggle", type: "button", text: "Hide map ✕", onclick: hideMap }); L.DomEvent.disableClickPropagation(b); return b; };
 hideCtl.addTo(map);
 map.on("click", () => { if (view === "detail" && !dirty.size) go(prevView); });
 
-const pinHtml = (cls) =>
-  `<svg class="pin ${cls}" viewBox="0 0 30 38" width="30" height="38" aria-hidden="true"><path d="M15 37C15 37 2 22 2 14.5a13 13 0 0 1 26 0C28 22 15 37 15 37z"/><circle cx="15" cy="14.5" r="8"/>${cls.startsWith("done") ? '<path class="tk" d="M11 14.5l3 3 5-6"/>' : ""}</svg>`;
-const pinIcon = (p, sel) => L.divIcon({
-  className: "pin-wrap", iconSize: [30, 38], iconAnchor: [15, 37], tooltipAnchor: [0, -34],
-  html: pinHtml((p.visited ? "done" : "todo") + (sel ? " sel" : "")),
-});
-
+/* Visited: red with a gold ring. Everything else: plain gold. */
+const GOLD = "#d4ab45", RING = "#d9a92c", RED = "#8e1b24", EDGE = "#2b1a10";
+const dotStyle = (p, sel) => p && p.visited
+  ? { radius: sel ? 13 : 10, color: RING, weight: sel ? 5.5 : 4.5, fillColor: RED, fillOpacity: 1, opacity: 1 }
+  : { radius: sel ? 11 : 8, color: sel ? "#fff3c4" : EDGE, weight: sel ? 3 : 2, fillColor: GOLD, fillOpacity: 0.95, opacity: 1 };
 function renderMarkers() {
   const ids = new Set(pubs.map((p) => p.id));
   for (const [id, m] of markers) if (!ids.has(id)) { m.remove(); markers.delete(id); }
   for (const p of pubs) {
+    const sel = p.id === selectedId && !draft;
     let m = markers.get(p.id);
     if (!m) {
-      m = L.marker([p.lat, p.lng], { icon: pinIcon(p, false), keyboard: true, title: p.name }).addTo(map);
-      m.on("click", () => open(p.id));
+      m = L.circleMarker([p.lat, p.lng], dotStyle(p, sel)).addTo(map);
+      m.on("click", (e) => { L.DomEvent.stopPropagation(e); open(p.id); });
       markers.set(p.id, m);
     }
-    m.setIcon(pinIcon(p, p.id === selectedId && !draft));
-    m.unbindTooltip(); m.bindTooltip(h("span", { text: p.name }), { direction: "top", offset: [0, 0] });
-    m.setZIndexOffset(p.id === selectedId ? 1000 : 0);
+    m.setRadius(dotStyle(p, sel).radius); m.setStyle(dotStyle(p, sel));
+    m.unbindTooltip(); m.bindTooltip(h("span", { text: p.name }), { direction: "top", offset: [0, -6] });
+    m.bringToFront();
   }
 }
 
 function renderCandidates() {
-  candLayer.clearLayers();
+  candLayer.clearLayers(); candidates = [...candMap.values()];
   for (const c of candidates) {
     if (pubs.some((p) => p.osm_ref === c.ref)) continue;
-    L.circleMarker([c.lat, c.lng], { radius: 7, weight: 2, color: "#2b1a10", fillColor: "#c9a24a", fillOpacity: 0.85 })
+    L.circleMarker([c.lat, c.lng], dotStyle(null, false))
       .bindTooltip(h("span", { text: c.name }))
       .on("click", (e) => { L.DomEvent.stopPropagation(e); startDraft(c); })
       .addTo(candLayer);
@@ -248,17 +248,34 @@ async function searchPubs(q, onMore) {
   return merge(await ov, a);
 }
 
-async function pubsInView() {
-  showMap();
-  if (map.getZoom() < 13) { toast("Zoom in a little further first"); return; }
+function addCandidates(list) { for (const c of list) candMap.set(c.ref, c); if (candMap.size > 3000) for (const k of [...candMap.keys()].slice(0, candMap.size - 3000)) candMap.delete(k); renderCandidates(); }
+
+/* Pubs load by themselves as you look around (zoomed in to a town, map showing). */
+const loadedAreas = [];
+let loadingView = false, autoFailedAt = 0;
+const mapVisible = () => getComputedStyle($("#map")).visibility !== "hidden";
+async function loadView(manual) {
+  if (loadingView) return;
+  if (map.getZoom() < 13) { if (manual) toast("Zoom in a little further first"); return; }
   const b = map.getBounds();
-  const btn = $("#inView"); btn.textContent = "Looking…";
+  if (!manual && (!mapVisible() || loadedAreas.some((l) => l.contains(b)) || Date.now() - autoFailedAt < 20000)) return;
+  const q = b.pad(0.15);
+  loadingView = true; document.body.classList.add("loading-pubs");
   try {
-    candidates = await overpass(`[out:json][timeout:20];nwr["amenity"="pub"]["name"](${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()});out center 250;`);
-    renderCandidates(); nearbyErr = null;
+    const got = await overpass(`[out:json][timeout:20];nwr["amenity"="pub"]["name"](${q.getSouth()},${q.getWest()},${q.getNorth()},${q.getEast()});out center 400;`);
+    addCandidates(got); loadedAreas.push(q); nearbyErr = null; autoFailedAt = 0;
     if (view === "nearby") render();
-    toast(candidates.length ? `${candidates.length} pubs found – tap a gold dot` : "No pubs found here");
-  } catch (e) { toast(`Couldn't reach the map data just now (${e.message})`); }
+    if (manual) toast(got.length ? `${got.length} pubs found – tap a dot` : "No pubs found here");
+  } catch (e) { autoFailedAt = Date.now(); if (manual) toast(`Couldn't reach the map data just now (${e.message})`); }
+  loadingView = false; document.body.classList.remove("loading-pubs");
+  if (!manual) autoLoadSoon(); // the map may have moved while we were waiting
+}
+const autoLoadSoon = debounce(() => loadView(false), 900);
+map.on("moveend", autoLoadSoon);
+async function pubsInView() {
+  showMap(); autoFailedAt = 0;
+  const btn = $("#inView"); btn.textContent = "Looking…";
+  await loadView(true);
   btn.textContent = "Show pubs on the map";
 }
 
@@ -281,7 +298,7 @@ async function addDraft(visited) {
     visited, visited_on: visited ? today() : null, rating: 0, comments: "", photos: [],
   };
   try { await store.save(p); } catch (e) { return toast("Couldn't save: " + (e.message || e)); }
-  pubs.push(p); candidates = candidates.filter((x) => x.ref !== c.ref); renderCandidates();
+  pubs.push(p); renderCandidates();
   draft = null; selectedId = p.id; renderMarkers(); render();
   toast(visited ? "Ticked off – cheers!" : "Added to the wish list");
 }
@@ -447,7 +464,7 @@ async function nearMe(radius) {
     view = "nearby"; selectedId = null; draft = null;
     $("#content").replaceChildren(h("p", { class: "empty" }, h("span", { class: "spin", text: "🍺" }), " Sniffing out pubs near you…"));
     try {
-      candidates = await overpass(`[out:json][timeout:20];nwr["amenity"="pub"]["name"](around:${nearbyR},${userPos.lat},${userPos.lng});out center 150;`);
+      addCandidates(await overpass(`[out:json][timeout:20];nwr["amenity"="pub"]["name"](around:${nearbyR},${userPos.lat},${userPos.lng});out center 150;`));
       nearbyErr = null;
     } catch (e) { nearbyErr = e.message || "no reply"; toast("Couldn't reach the map data. Showing your own pubs only."); }
     renderCandidates(); render();
@@ -536,4 +553,4 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#about"
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 
-(async () => { render(); await store.init(); await refresh(); fitAll(); })();
+(async () => { render(); await store.init(); await refresh(); fitAll(); autoLoadSoon(); })();
