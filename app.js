@@ -272,13 +272,6 @@ async function loadView(manual) {
 }
 const autoLoadSoon = debounce(() => loadView(false), 900);
 map.on("moveend", autoLoadSoon);
-async function pubsInView() {
-  showMap(); autoFailedAt = 0;
-  const btn = $("#inView"); btn.textContent = "Looking…";
-  await loadView(true);
-  btn.textContent = "Show pubs on the map";
-}
-
 /* ============ navigation ============ */
 function go(v) { view = v; if (v !== "detail") { selectedId = null; draft = null; } render(); }
 function open(id) { if (view !== "detail") prevView = view; selectedId = id; draft = null; view = "detail"; const p = pubs.find((x) => x.id === id); if (p) map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 15), { duration: 0.6 }); render(); }
@@ -469,16 +462,16 @@ async function nearMe(radius) {
     } catch (e) { nearbyErr = e.message || "no reply"; toast("Couldn't reach the map data. Showing your own pubs only."); }
     renderCandidates(); render();
   } catch (e) {
-    toast(e && e.code === 1 ? "Location permission was declined. You can allow it in your browser settings." : "Couldn't get your location");
+    toast(e && e.code === 1 ? "Location permission was declined. The map still works – pan around to find pubs." : "Couldn't get your location");
     if (view === "nearby" && !userPos) view = "list";
   }
-  btn.disabled = false; btn.textContent = "📍 Near me";
+  btn.disabled = false; btn.textContent = "📍 Pubs near me";
 }
 
 let nearbyErr = null;
 function renderNearby() {
   const wrap = h("div", {}, h("button", { class: "link back", type: "button", text: "← Back to the bar", onclick: () => go("list") }));
-  if (!userPos) { wrap.append(h("p", { class: "empty", text: "Tap “Near me” to find pubs around you." })); return wrap; }
+  if (!userPos) { wrap.append(h("p", { class: "empty", text: "Tap “Pubs near me” to find pubs around you." })); return wrap; }
   const here = userPos;
   const items = [
     ...pubs.map((p) => ({ kind: p.visited ? "done" : "todo", name: p.name, address: p.address, rating: p.rating, d: distM(here, p), go: () => open(p.id) })),
@@ -518,7 +511,6 @@ $("#searchForm").addEventListener("submit", async (e) => {
   try { results = await searchPubs(q, (more) => { if (mine === searchSeq && view === "results") { results = more; render(); } }); } catch { toast("Search failed – check your connection"); }
   if (mine === searchSeq) render();
 });
-$("#inView").addEventListener("click", pubsInView);
 
 /* ============ start-up, tools ============ */
 async function refresh() {
