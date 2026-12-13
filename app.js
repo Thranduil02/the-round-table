@@ -194,18 +194,34 @@ const fromOverpass = (el) => ({
   lat: el.lat ?? el.center?.lat, lng: el.lon ?? el.center?.lon, isPub: true,
 });
 
-const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
-// Ask every mirror at once; the first good answer wins and the rest are cancelled.
-function overpass(query) {
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://lz4.overpass-api.de/api/interpreter", "https://z.overpass-api.de/api/interpreter"];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// One attempt: try the first server; if it fails or is slow (2.5 s), start the next, and so on. First good answer wins.
+function overpassOnce(query) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
   const body = "data=" + encodeURIComponent(query);
-  const one = (url) => fetch(url, { method: "POST", body, signal: ctl.signal }).then((r) => {
-    if (!r.ok) throw new Error("Overpass " + r.status);
-    return r.json();
-  }).then((j) => { if (!j.elements) throw new Error("bad reply"); return j.elements; });
-  return Promise.any(OVERPASS.map(one)).then((els) => els.map(fromOverpass).filter((c) => c.lat != null),
-    (agg) => { throw new Error([...new Set((agg.errors || []).map((e) => e.name === "AbortError" ? "timed out" : String(e.message || e).replace("Overpass ", "")))].join(", ") || "no reply"); })
-    .finally(() => { clearTimeout(timer); ctl.abort(); });
+  const ask = (url) => fetch(url, { method: "POST", body, signal: ctl.signal })
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+    .then((t) => { let j; try { j = JSON.parse(t); } catch { throw new Error("server error"); } if (!j.elements) throw new Error("server error"); return j.elements; });
+  return new Promise((resolve, reject) => {
+    const started = new Set(), fails = [];
+    const start = (i) => {
+      if (i >= OVERPASS.length || started.has(i) || ctl.signal.aborted) return;
+      started.add(i);
+      ask(OVERPASS[i]).then(resolve, (e) => {
+        fails.push(e.name === "AbortError" ? "timed out" : e.message || "no reply");
+        start(i + 1);
+        if (fails.length >= OVERPASS.length || ctl.signal.aborted) reject(new Error([...new Set(fails)].join(", ")));
+      });
+      setTimeout(() => start(i + 1), 2500);
+    };
+    start(0);
+  }).then((els) => els.map(fromOverpass).filter((c) => c.lat != null)).finally(() => { clearTimeout(timer); ctl.abort(); });
+}
+// Retries once after a short pause if every server failed.
+async function overpass(query) {
+  try { return await overpassOnce(query); }
+  catch { await sleep(1500); return overpassOnce(query); }
 }
 
 // onMore(list) is called again if the slower source adds anything.
