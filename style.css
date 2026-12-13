@@ -188,7 +188,6 @@ textarea.slate::placeholder{color:rgba(236,232,220,.5)}
 /* ---------- tools bar + about ---------- */
 .tools{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));border-top:1px solid rgba(201,162,74,.35);background:rgba(0,0,0,.4);font-size:.8rem}
 .tools .link{cursor:pointer}
-.tip{flex-basis:100%;text-align:center;font-size:.68rem;line-height:1.35;opacity:.65;padding:0 6px}
 #content{padding-bottom:14px}
 .nudge{padding:6px 10px;border:1px dashed var(--brass);border-radius:4px;background:rgba(0,0,0,.25);opacity:1}
 .door.about{text-align:left;position:relative;max-height:90dvh;overflow:auto;gap:8px;font-size:.85rem;line-height:1.45}

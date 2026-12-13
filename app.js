@@ -189,7 +189,9 @@ const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const ovStr = (s) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 // "The Rose & Crown" and "Rose and Crown" should find each other: drop a leading "the", and let "&" and "and" match either.
 const dropThe = (q) => { const t = q.trim().replace(/^the\s+/i, ""); return t || q.trim(); };
-const ovQ = (q) => ovStr(dropThe(q).split(/\s+/).map((w) => (/^(and|&)$/i.test(w) ? "(and|&)" : reEsc(w))).join("\\s+"));
+// Letters may be followed by an optional apostrophe, hyphen or dot, so "kings head" finds "King's Head".
+const looseWord = (w) => [...w.replace(/['’‘]/g, "")].map(reEsc).join("['’.-]?");
+const ovQ = (q) => ovStr(dropThe(q).split(/\s+/).map((w) => (/^(and|&)$/i.test(w) ? "(and|&)" : looseWord(w))).join("[\\s.-]+"));
 function shortAddr(a = {}) {
   const street = [a.house_number, a.road].filter(Boolean).join(" ");
   const town = a.village || a.suburb || a.town || a.city || a.hamlet;
@@ -262,19 +264,39 @@ async function fetchPubs(b) {
   catch (e) { throw new Error([nomErr.message, e.message].join("; ")); }
 }
 
+const normQ = (q) => dropThe(q).replace(/[’‘]/g, "'").replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ").trim();
+const isPubType = (i) => i.category === "amenity" && ["pub", "bar", "biergarten"].includes(i.type);
+// Free-text Nominatim search, biased (not restricted) towards what the map is showing.
+async function nominatimSearch(text, b) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&addressdetails=1&q=${encodeURIComponent(text)}&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}`, { signal: ctl.signal, referrerPolicy: "origin" });
+    if (!r.ok) throw new Error(String(r.status));
+    return (await r.json()).map((i) => ({
+      ref: `${i.osm_type}/${i.osm_id}`, name: i.name || i.display_name.split(",")[0], address: shortAddr(i.address) || i.display_name,
+      lat: +i.lat, lng: +i.lon, isPub: isPubType(i),
+    }));
+  } catch (e) { throw new Error(e.name === "AbortError" ? "timed out" : e.message || "failed"); }
+  finally { clearTimeout(timer); }
+}
+
 // onMore(list) is called again if the slower source adds anything.
 async function searchPubs(q, onMore) {
-  const b = map.getBounds().pad(0.6);
+  const view = map.getBounds(), b = view.pad(0.6);
   const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-  const nom = fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&addressdetails=1&countrycodes=gb&q=${encodeURIComponent(dropThe(q).replace(/\s&\s/g, " and "))}`, { referrerPolicy: "origin" })
-    .then((r) => r.json())
-    .then((arr) => arr.map((i) => ({
-      ref: `${i.osm_type}/${i.osm_id}`, name: i.name || i.display_name.split(",")[0], address: shortAddr(i.address) || i.display_name,
-      lat: +i.lat, lng: +i.lon, isPub: i.category === "amenity" && ["pub", "bar", "biergarten"].includes(i.type),
-    }))).catch(() => []);
+  const text = normQ(q);
+  let nomErr = null;
+  const nom = (async () => {
+    let a = await nominatimSearch(text, view);
+    if (!a.some((x) => x.isPub)) { // nothing pub-like: nudge the search towards pubs
+      await sleep(1100);
+      try { a = a.concat(await nominatimSearch(text + " pub", view)); } catch {}
+    }
+    return a;
+  })().catch((e) => { nomErr = e; return []; });
   // The in-view name search is only worthwhile (and quick) when the map is zoomed in to a town.
   const ov = map.getZoom() >= 11
-    ? overpass(`[out:json][timeout:10];nwr["amenity"="pub"]["name"~"${ovQ(q)}",i](${bbox});out center 15;`).catch(() => [])
+    ? overpass(`[out:json][timeout:10];nwr["amenity"="pub"]["name"~"${ovQ(q)}",i](${bbox});out center 15;`, false).catch(() => [])
     : Promise.resolve([]);
   const merge = (c, a) => {
     const seen = new Set(), out = [];
@@ -283,7 +305,9 @@ async function searchPubs(q, onMore) {
   };
   const a = await nom;
   if (a.length && onMore) { ov.then((c) => { if (c.length) onMore(merge(c, a)); }); return merge([], a); }
-  return merge(await ov, a);
+  const c = await ov;
+  if (!a.length && !c.length && nomErr) throw new Error(nomErr.message);
+  return merge(c, a);
 }
 
 function addCandidates(list) { for (const c of list) candMap.set(c.ref, c); if (candMap.size > 3000) for (const k of [...candMap.keys()].slice(0, candMap.size - 3000)) candMap.delete(k); renderCandidates(); }
@@ -387,7 +411,7 @@ function renderList() {
 
 function renderResults() {
   const wrap = h("div", {}, h("button", { class: "link back", type: "button", text: "← Back to the bar", onclick: () => go("list") }));
-  if (!results.length) { wrap.append(h("p", { class: "empty", text: "No luck. Try the pub's name and a town, e.g. “Red Lion Chorleywood”." })); return wrap; }
+  if (!results.length) { wrap.append(h("p", { class: "empty", text: "No luck. Check the spelling, or try the pub's name and a town, e.g. “Red Lion Chorleywood”. Zooming the map in to the area helps too." })); return wrap; }
   wrap.append(h("p", { class: "hint", text: "Pick the right one:" }),
     h("ul", { class: "list" }, ...results.map((r) => h("li", {},
       h("button", { class: "row", type: "button", onclick: () => startDraft(r) },
@@ -551,7 +575,7 @@ $("#searchForm").addEventListener("submit", async (e) => {
   view = "results"; results = []; selectedId = null; draft = null;
   $("#content").replaceChildren(h("p", { class: "empty" }, h("span", { class: "spin", text: "🍺" }), " Asking around…"));
   const mine = ++searchSeq;
-  try { results = await searchPubs(q, (more) => { if (mine === searchSeq && view === "results") { results = more; render(); } }); } catch { toast("Search failed – check your connection"); }
+  try { results = await searchPubs(q, (more) => { if (mine === searchSeq && view === "results") { results = more; render(); } }); } catch (e) { toast(`Search failed – check your connection (${e.message})`); }
   if (mine === searchSeq) render();
 });
 
