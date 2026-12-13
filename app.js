@@ -232,10 +232,10 @@ async function nominatimPubs(b, depth = 0) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
   let arr;
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&addressdetails=1&q=%5Bpub%5D&bounded=1&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}`, { signal: ctl.signal });
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&addressdetails=1&q=%5Bpub%5D&bounded=1&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}`, { signal: ctl.signal, referrerPolicy: "origin" });
     if (!r.ok) throw new Error("search " + r.status);
     arr = await r.json();
-  } catch (e) { throw new Error(e.name === "AbortError" ? "search timed out" : e.message || "search failed"); }
+  } catch (e) { throw new Error(e.name === "AbortError" ? "search timed out" : "search: " + (e.message || "failed")); }
   finally { clearTimeout(timer); }
   let out = arr.filter((i) => i.category === "amenity" && i.type === "pub").map((i) => ({
     ref: `${i.osm_type}/${i.osm_id}`, name: i.name || i.display_name.split(",")[0], address: shortAddr(i.address) || "",
@@ -262,7 +262,7 @@ async function fetchPubs(b) {
 async function searchPubs(q, onMore) {
   const b = map.getBounds().pad(0.6);
   const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-  const nom = fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&addressdetails=1&countrycodes=gb&q=${encodeURIComponent(q)}`)
+  const nom = fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&addressdetails=1&countrycodes=gb&q=${encodeURIComponent(q)}`, { referrerPolicy: "origin" })
     .then((r) => r.json())
     .then((arr) => arr.map((i) => ({
       ref: `${i.osm_type}/${i.osm_id}`, name: i.name || i.display_name.split(",")[0], address: shortAddr(i.address) || i.display_name,
@@ -493,7 +493,7 @@ async function nearMe(radius) {
     try {
       addCandidates(await fetchPubs(L.latLng(userPos.lat, userPos.lng).toBounds(nearbyR * 2)));
       nearbyErr = null;
-    } catch (e) { nearbyErr = e.message || "no reply"; toast("Couldn't reach the map data. Showing your own pubs only."); }
+    } catch (e) { nearbyErr = e.message || "no reply"; toast(`Couldn't reach the map data (${nearbyErr})`); }
     renderCandidates(); render();
   } catch (e) {
     toast(e && e.code === 1 ? "Location permission was declined. The map still works – pan around to find pubs." : "Couldn't get your location");
