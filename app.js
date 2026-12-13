@@ -185,7 +185,11 @@ function renderCandidates() {
 }
 
 /* ============ search (OpenStreetMap: Nominatim + Overpass) ============ */
-const ovQ = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const ovStr = (s) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+// "The Rose & Crown" and "Rose and Crown" should find each other: drop a leading "the", and let "&" and "and" match either.
+const dropThe = (q) => { const t = q.trim().replace(/^the\s+/i, ""); return t || q.trim(); };
+const ovQ = (q) => ovStr(dropThe(q).split(/\s+/).map((w) => (/^(and|&)$/i.test(w) ? "(and|&)" : reEsc(w))).join("\\s+"));
 function shortAddr(a = {}) {
   const street = [a.house_number, a.road].filter(Boolean).join(" ");
   const town = a.village || a.suburb || a.town || a.city || a.hamlet;
@@ -262,7 +266,7 @@ async function fetchPubs(b) {
 async function searchPubs(q, onMore) {
   const b = map.getBounds().pad(0.6);
   const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-  const nom = fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&addressdetails=1&countrycodes=gb&q=${encodeURIComponent(q)}`, { referrerPolicy: "origin" })
+  const nom = fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&addressdetails=1&countrycodes=gb&q=${encodeURIComponent(dropThe(q).replace(/\s&\s/g, " and "))}`, { referrerPolicy: "origin" })
     .then((r) => r.json())
     .then((arr) => arr.map((i) => ({
       ref: `${i.osm_type}/${i.osm_id}`, name: i.name || i.display_name.split(",")[0], address: shortAddr(i.address) || i.display_name,
