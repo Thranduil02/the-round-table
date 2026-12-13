@@ -133,6 +133,7 @@ textarea.slate::placeholder{color:rgba(236,232,220,.5)}
 .ph .x{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;border:1px solid #000;background:var(--burgundy);color:#fff;font-size:.8rem;line-height:1;padding:0}
 .addph{aspect-ratio:1;display:grid;place-items:center;text-align:center;font-size:.75rem;border:2px dashed #8a6a2a;border-radius:3px;background:rgba(255,255,255,.4);color:var(--green);cursor:pointer;padding:4px}
 .addph input{display:none}
+.saverow{margin-top:14px}
 .foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:.75rem}
 .foot .saved{font-style:italic;opacity:.7}
 .danger{background:none;border:0;color:var(--burgundy);text-decoration:underline;font-size:.75rem}

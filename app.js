@@ -443,6 +443,11 @@ function renderDetail() {
       h("div", { class: "photos" },
         ...(p.photos || []).map(tile),
         h("label", { class: "addph" }, "＋ Add photos", fileIn))),
+    h("div", { class: "actions saverow" }, h("button", { class: "brass", type: "button", text: "Save", onclick: async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      await persist(p); btn.disabled = false;
+      if (!dirty.has(p.id)) { toast("Saved"); go(prevView); }
+    } })),
     h("div", { class: "foot" }, h("span", { id: "saved", class: "saved", text: saveState }),
       h("button", { class: "danger", type: "button", text: "Remove from log", onclick: async () => {
         if (!confirm(`Remove ${p.name} from your log?`)) return;
