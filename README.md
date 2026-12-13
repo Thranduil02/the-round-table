@@ -18,7 +18,7 @@ Everything is stored on the user's own phone. There is no server, no accounts an
 ## Things to know
 
 - **Each person has their own log**, stored in that browser. There is no sync between devices.
-- **Back up / Restore** (bottom of the app) save and load a single file containing the log and photos.
+- **Save a copy / Load a copy** (bottom of the app) save and load a single file containing the log and photos.
   It's also how someone moves to a new phone, or shares a log.
 - Clearing browser data erases a log, so the app nudges people to back up once they have a few pubs.
 - **Updating the site:** change the files, then bump `APP_VERSION` (and `BUILD_DATE`) in `version.js`.

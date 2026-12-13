@@ -116,9 +116,10 @@
   <main id="content"></main>
 
   <nav class="tools" aria-label="Your data">
-    <button id="backup" class="link" type="button">Back up</button>
-    <label class="link">Restore<input id="restoreFile" type="file" accept="application/json,.json" hidden></label>
+    <button id="backup" class="link" type="button">Save a copy</button>
+    <label class="link">Load a copy<input id="restoreFile" type="file" accept="application/json,.json" hidden></label>
     <button id="aboutBtn" class="link" type="button">About</button>
+    <span class="tip">Your log lives only on this phone. “Save a copy” keeps a safe file of it; “Load a copy” puts one back.</span>
     <span id="ver" class="ver"></span>
   </nav>
 </aside>
@@ -129,7 +130,7 @@
   <div class="door about" role="dialog" aria-labelledby="abTitle">
     <h2 id="abTitle">The Round Table</h2>
     <p>A private log of the pubs you've visited.</p>
-    <p><b>Your data stays on this phone.</b> Pubs, notes and photos are stored in this browser only. Nothing is sent to us. Clearing your browser data erases them, so use <i>Back up</i> now and then (and <i>Restore</i> to move to a new phone).</p>
+    <p><b>Your data stays on this phone.</b> Pubs, notes and photos are stored in this browser only. Nothing is sent to us. Clearing your browser data erases them, so use <i>Save a copy</i> now and then. It makes a file of your whole log (photos included) that you can keep in Files or iCloud, or send to another phone. <i>Load a copy</i> reads that file back in, for a new phone or after deleting the icon. Pubs already in your log are updated from the copy; nothing else is deleted.</p>
     <p><b>Install it:</b> on iPhone, open in Safari, tap Share, then Add to Home Screen. On Android, open the browser menu and tap Install app.</p>
     <p>Map tiles and pub search come from OpenStreetMap, so those requests (including the area you're looking at, and your position if you use Near me) go to OpenStreetMap's servers. Map data © OpenStreetMap contributors.</p>
     <button class="close" aria-label="Close">×</button>

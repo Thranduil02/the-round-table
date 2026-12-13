@@ -86,7 +86,7 @@ async function shrink(file, max, q) {
 /* ---- backup / restore ---- */
 const blobToDataURL = (b) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
 async function backUp() {
-  if (!pubs.length) return toast("Nothing to back up yet");
+  if (!pubs.length) return toast("Nothing to save yet");
   const out = [];
   for (const p of pubs) {
     const photos = [];
@@ -96,16 +96,16 @@ async function backUp() {
   const blob = new Blob([JSON.stringify({ app: "round-table", version: 1, exported: new Date().toISOString(), pubs: out })], { type: "application/json" });
   const file = new File([blob], `round-table-backup-${today()}.json`, { type: "application/json" });
   try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Round Table backup" }); lsSet(LSK, today()); return toast("Backup saved"); }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Round Table copy" }); lsSet(LSK, today()); return toast("Copy saved"); }
   } catch (e) { if (e && e.name === "AbortError") return; }
   const a = h("a", { href: URL.createObjectURL(blob), download: file.name }); document.body.append(a); a.click(); a.remove();
-  lsSet(LSK, today()); toast("Backup downloaded");
+  lsSet(LSK, today()); toast("Copy downloaded");
 }
 async function restore(file) {
   try {
     const data = JSON.parse(await file.text());
     if (data.app !== "round-table" || !Array.isArray(data.pubs)) throw new Error("not a backup");
-    if (!confirm(`Restore ${data.pubs.length} pub${data.pubs.length === 1 ? "" : "s"} from this backup? Anything already in your log with the same pub is replaced.`)) return;
+    if (!confirm(`Restore ${data.pubs.length} pub${data.pubs.length === 1 ? "" : "s"} from this copy? Pubs already in your log are replaced by the copy's version; nothing else is deleted.`)) return;
     for (const p of data.pubs) {
       const ids = [];
       for (const d of p.photos || []) { if (typeof d !== "string" || !d.startsWith("data:image/")) continue; ids.push(await store.addPhoto(await (await fetch(d)).blob())); }
@@ -113,7 +113,7 @@ async function restore(file) {
       await store.save({ ...p, photos: ids });
     }
     await refresh(); fitAll(); toast("Restored");
-  } catch { toast("That doesn't look like a Round Table backup"); }
+  } catch { toast("That doesn't look like a Round Table copy"); }
 }
 
 /* ============ state ============ */
@@ -326,7 +326,7 @@ function renderList() {
     .sort((a, b) => (b.visited_on || "").localeCompare(a.visited_on || "") || a.name.localeCompare(b.name));
   const wrap = h("div");
   const lb = lsGet(LSK), stale = !lb || (Date.now() - new Date(lb).getTime()) > 30 * 864e5;
-  if (pubs.length >= 3 && stale) wrap.append(h("p", { class: "hint nudge" }, "Your log only lives on this phone. ", h("button", { class: "link", type: "button", text: "Back it up", onclick: backUp }), "."));
+  if (pubs.length >= 3 && stale) wrap.append(h("p", { class: "hint nudge" }, "Your log only lives on this phone. ", h("button", { class: "link", type: "button", text: "Save a copy", onclick: backUp }), "."));
   wrap.append(
     h("div", { class: "chalk stats" },
       h("div", {}, h("b", { text: done.length }), h("span", { text: "visited" })),
