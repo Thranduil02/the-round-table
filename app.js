@@ -234,7 +234,8 @@ async function overpass(query, retry = true) {
 }
 
 // Nominatim answers pub-in-a-box questions in well under a second. A full page of 40 is split into quarters.
-async function nominatimPubs(b, depth = 0) {
+const MAX_SPLIT = 2; // a full page of 40 is split into quarters, up to two levels deep
+async function nominatimPubs(b, depth = 0, opts = {}) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
   let arr;
   try {
@@ -243,23 +244,29 @@ async function nominatimPubs(b, depth = 0) {
     arr = await r.json();
   } catch (e) { throw new Error(e.name === "AbortError" ? "search timed out" : "search: " + (e.message || "failed")); }
   finally { clearTimeout(timer); }
-  let out = arr.filter((i) => i.category === "amenity" && i.type === "pub").map((i) => ({
+  const out = arr.filter((i) => i.category === "amenity" && i.type === "pub").map((i) => ({
     ref: `${i.osm_type}/${i.osm_id}`, name: i.name || i.display_name.split(",")[0], address: shortAddr(i.address) || "",
     lat: +i.lat, lng: +i.lon, isPub: true,
   }));
-  if (arr.length >= 40 && depth < 1) {
+  if (opts.onBatch) opts.onBatch(out); // dots appear as each chunk arrives
+  if (arr.length >= 40) {
+    if (depth >= MAX_SPLIT) { opts.stats && (opts.stats.truncated = true); return out; }
     const c = b.getCenter(), S = b.getSouth(), N = b.getNorth(), W = b.getWest(), E = b.getEast();
-    for (const q of [[S, W, c.lat, c.lng], [S, c.lng, c.lat, E], [c.lat, W, N, c.lng], [c.lat, c.lng, N, E]]) {
+    const quarters = [[S, W, c.lat, c.lng], [S, c.lng, c.lat, E], [c.lat, W, N, c.lng], [c.lat, c.lng, N, E]].map((q) => L.latLngBounds([q[0], q[1]], [q[2], q[3]]));
+    const mid = opts.focus || b.getCenter(); // nearest the middle of the screen first
+    quarters.sort((x, y) => x.getCenter().distanceTo(mid) - y.getCenter().distanceTo(mid));
+    for (const q of quarters) {
+      if (opts.stop && opts.stop(q)) { opts.stats && (opts.stats.stopped = true); break; } // the map has moved on
       await sleep(1100); // Nominatim asks for at most one request a second
-      try { out = out.concat(await nominatimPubs(L.latLngBounds([q[0], q[1]], [q[2], q[3]]), depth + 1)); } catch {}
+      try { out.push(...await nominatimPubs(q, depth + 1, opts)); } catch {}
     }
   }
   return out;
 }
 // Nominatim first (fast); Overpass only if that fails.
-async function fetchPubs(b) {
+async function fetchPubs(b, opts = {}) {
   let nomErr;
-  try { return await nominatimPubs(b); } catch (e) { nomErr = e; }
+  try { return await nominatimPubs(b, 0, opts); } catch (e) { nomErr = e; }
   try { return await overpass(`[out:json][timeout:20];nwr["amenity"="pub"]["name"](${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()});out center 400;`); }
   catch (e) { throw new Error([nomErr.message, e.message].join("; ")); }
 }
@@ -314,18 +321,25 @@ function addCandidates(list) { for (const c of list) candMap.set(c.ref, c); if (
 
 /* Pubs load by themselves as you look around (zoomed in to a town, map showing). */
 const loadedAreas = [];
+// An area counts as loaded unless it was too crowded to load fully and the view has since zoomed well in.
+const covered = (b) => loadedAreas.some((l) => l.contains(b) && !(l.trunc && b.getNorth() - b.getSouth() < 0.6 * (l.getNorth() - l.getSouth())));
 let loadingView = false, autoFailedAt = 0;
 const mapVisible = () => getComputedStyle($("#map")).visibility !== "hidden";
 async function loadView(manual) {
   if (loadingView) return;
-  if (map.getZoom() < 13) { if (manual) toast("Zoom in a little further first"); return; }
+  if (map.getZoom() < 11) { if (manual) toast("Zoom in a little further first"); return; }
   const b = map.getBounds();
-  if (!manual && (!mapVisible() || loadedAreas.some((l) => l.contains(b)) || Date.now() - autoFailedAt < 20000)) return;
+  if (!manual && (!mapVisible() || covered(b) || Date.now() - autoFailedAt < 20000)) return;
   const q = b.pad(0.15);
   loadingView = true; document.body.classList.add("loading-pubs");
   try {
-    const got = await fetchPubs(q);
-    addCandidates(got); loadedAreas.push(q); nearbyErr = null; autoFailedAt = 0;
+    const stats = { truncated: false };
+    const got = await fetchPubs(q, {
+      stats, focus: b.getCenter(), stop: (part) => !part.intersects(map.getBounds()),
+      onBatch: (batch) => { addCandidates(batch); if (view === "nearby") render(); },
+    });
+    addCandidates(got); if (!stats.stopped) loadedAreas.push(Object.assign(q, { trunc: stats.truncated })); nearbyErr = null; autoFailedAt = 0;
+    if (stats.truncated && !manual) toast("Lots of pubs here – zoom in to see them all");
     if (view === "nearby") render();
     if (manual) toast(got.length ? `${got.length} pubs found – tap a dot` : "No pubs found here");
   } catch (e) { autoFailedAt = Date.now(); if (manual) toast(`Couldn't reach the map data just now (${e.message})`); }
