@@ -146,6 +146,9 @@ function hideMap() { document.body.classList.add("map-hidden"); }
 const hideCtl = L.control({ position: "topright" });
 hideCtl.onAdd = () => { const b = h("button", { class: "maptoggle", type: "button", text: "Hide map ✕", onclick: hideMap }); L.DomEvent.disableClickPropagation(b); return b; };
 hideCtl.addTo(map);
+const loadCtl = L.control({ position: "bottomleft" });
+loadCtl.onAdd = () => h("div", { class: "loadnote", text: "Finding pubs…" });
+loadCtl.addTo(map);
 map.on("click", () => { if (view === "detail" && !dirty.size) go(prevView); });
 
 /* Visited: red with a gold ring. Everything else: plain gold. */
@@ -219,9 +222,40 @@ function overpassOnce(query) {
   }).then((els) => els.map(fromOverpass).filter((c) => c.lat != null)).finally(() => { clearTimeout(timer); ctl.abort(); });
 }
 // Retries once after a short pause if every server failed.
-async function overpass(query) {
+async function overpass(query, retry = true) {
   try { return await overpassOnce(query); }
-  catch { await sleep(1500); return overpassOnce(query); }
+  catch (e) { if (!retry) throw e; await sleep(1500); return overpassOnce(query); }
+}
+
+// Nominatim answers pub-in-a-box questions in well under a second. A full page of 40 is split into quarters.
+async function nominatimPubs(b, depth = 0) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  let arr;
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&addressdetails=1&q=%5Bpub%5D&bounded=1&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}`, { signal: ctl.signal });
+    if (!r.ok) throw new Error("search " + r.status);
+    arr = await r.json();
+  } catch (e) { throw new Error(e.name === "AbortError" ? "search timed out" : e.message || "search failed"); }
+  finally { clearTimeout(timer); }
+  let out = arr.filter((i) => i.category === "amenity" && i.type === "pub").map((i) => ({
+    ref: `${i.osm_type}/${i.osm_id}`, name: i.name || i.display_name.split(",")[0], address: shortAddr(i.address) || "",
+    lat: +i.lat, lng: +i.lon, isPub: true,
+  }));
+  if (arr.length >= 40 && depth < 1) {
+    const c = b.getCenter(), S = b.getSouth(), N = b.getNorth(), W = b.getWest(), E = b.getEast();
+    for (const q of [[S, W, c.lat, c.lng], [S, c.lng, c.lat, E], [c.lat, W, N, c.lng], [c.lat, c.lng, N, E]]) {
+      await sleep(1100); // Nominatim asks for at most one request a second
+      try { out = out.concat(await nominatimPubs(L.latLngBounds([q[0], q[1]], [q[2], q[3]]), depth + 1)); } catch {}
+    }
+  }
+  return out;
+}
+// Nominatim first (fast); Overpass only if that fails.
+async function fetchPubs(b) {
+  let nomErr;
+  try { return await nominatimPubs(b); } catch (e) { nomErr = e; }
+  try { return await overpass(`[out:json][timeout:20];nwr["amenity"="pub"]["name"](${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()});out center 400;`); }
+  catch (e) { throw new Error([nomErr.message, e.message].join("; ")); }
 }
 
 // onMore(list) is called again if the slower source adds anything.
@@ -262,7 +296,7 @@ async function loadView(manual) {
   const q = b.pad(0.15);
   loadingView = true; document.body.classList.add("loading-pubs");
   try {
-    const got = await overpass(`[out:json][timeout:20];nwr["amenity"="pub"]["name"](${q.getSouth()},${q.getWest()},${q.getNorth()},${q.getEast()});out center 400;`);
+    const got = await fetchPubs(q);
     addCandidates(got); loadedAreas.push(q); nearbyErr = null; autoFailedAt = 0;
     if (view === "nearby") render();
     if (manual) toast(got.length ? `${got.length} pubs found – tap a dot` : "No pubs found here");
@@ -457,7 +491,7 @@ async function nearMe(radius) {
     view = "nearby"; selectedId = null; draft = null;
     $("#content").replaceChildren(h("p", { class: "empty" }, h("span", { class: "spin", text: "🍺" }), " Sniffing out pubs near you…"));
     try {
-      addCandidates(await overpass(`[out:json][timeout:20];nwr["amenity"="pub"]["name"](around:${nearbyR},${userPos.lat},${userPos.lng});out center 150;`));
+      addCandidates(await fetchPubs(L.latLng(userPos.lat, userPos.lng).toBounds(nearbyR * 2)));
       nearbyErr = null;
     } catch (e) { nearbyErr = e.message || "no reply"; toast("Couldn't reach the map data. Showing your own pubs only."); }
     renderCandidates(); render();

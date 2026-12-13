@@ -141,7 +141,7 @@ textarea.slate::placeholder{color:rgba(236,232,220,.5)}
 .ghost{flex:1;padding:9px 14px;border-radius:4px;border:2px solid var(--green);background:transparent;color:var(--green);font-weight:700}
 
 /* ---------- map ---------- */
-#map{height:100%;background:#cdbf96;z-index:1}
+#map{position:relative;height:100%;background:#cdbf96;z-index:1}
 .leaflet-tile-pane{filter:sepia(.7) saturate(.9) contrast(.95) brightness(.9) hue-rotate(-10deg)}
 #map::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(40,14,4,.45) 100%)}
 .leaflet-container{font-family:var(--body)}
@@ -205,4 +205,5 @@ textarea.slate::placeholder{color:rgba(236,232,220,.5)}
 }
 .ver{flex-basis:100%;text-align:center;font-size:.65rem;letter-spacing:.12em;opacity:.55;margin-top:-2px;cursor:pointer;padding:4px 0}
 
-body.loading-pubs #map::after{content:"Finding pubs…";position:absolute;left:10px;bottom:22px;z-index:800;padding:3px 10px;border-radius:3px;background:rgba(28,17,12,.85);color:var(--brass-hi,#e6c97a);font:.8rem "IM Fell English SC",serif;letter-spacing:.06em;pointer-events:none}
+.loadnote{display:none;margin:0 0 4px 10px!important;padding:3px 10px;border-radius:3px;background:rgba(28,17,12,.85);color:#e6c97a;font:.8rem "IM Fell English SC",serif;letter-spacing:.06em;pointer-events:none}
+body.loading-pubs .loadnote{display:block}
